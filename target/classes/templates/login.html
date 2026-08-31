@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · Zerodha Backtester</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-body">
+<main class="login-shell">
+    <div class="login-brand">
+        <span class="brand-mark">ZB</span>
+        <div>
+            <strong>Zerodha Backtester</strong>
+            <small th:text="${instrumentName} + ' · 1-minute candles'">1-minute candles</small>
+        </div>
+    </div>
+
+    <div class="flash ok" th:if="${message}" th:text="${message}"></div>
+    <div class="flash err" th:if="${error}" th:text="${error}"></div>
+
+    <article class="card login-card">
+        <h1>Sign in with Zerodha</h1>
+        <p class="muted">A Kite access token is required before any data or strategy screen opens.</p>
+
+        <div th:if="${hasCredentials}">
+            <a class="btn login-primary" th:href="@{/kite/login}">Login with Zerodha</a>
+            <p class="muted small">
+                Register this redirect URL on your Kite app:
+                <code class="path" th:text="${callbackUrl}">http://localhost:8080/kite/callback</code>
+            </p>
+        </div>
+
+        <div th:unless="${hasCredentials}" class="flash err">
+            Set <code>KITE_API_KEY</code> and <code>KITE_API_SECRET</code> in the environment, then restart the app.
+        </div>
+
+        <details class="token-fallback" th:if="${hasCredentials}">
+            <summary>Paste a request token instead</summary>
+            <p class="muted small">
+                If the redirect lands somewhere else, copy <code>request_token</code> from that URL.
+                It expires within minutes and works only once.
+            </p>
+            <form th:action="@{/kite/exchange}" method="post" class="stack">
+                <label>
+                    Request token
+                    <input type="text" name="requestToken" autocomplete="off" required placeholder="request_token value">
+                </label>
+                <button class="btn ghost" type="submit">Generate access token</button>
+            </form>
+        </details>
+
+        <p class="muted small footnote">
+            Access tokens expire around 06:00 IST the next day. Historical candles need Kite's paid historical add-on.
+        </p>
+    </article>
+</main>
+</body>
+</html>

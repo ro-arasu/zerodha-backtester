@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Candles', ~{::content})}">
+<body>
+<section th:fragment="content">
+    <header class="page-head">
+        <h1>Candle browser</h1>
+        <p>
+            Latest 1-minute bars for <strong th:text="${instrumentName}">instrument</strong>.
+            Full history stays in the CSV file under resources.
+        </p>
+    </header>
+
+    <article class="card">
+        <form method="get" th:action="@{/data}" class="toolbar">
+            <label>
+                Timeframe
+                <select name="tf" onchange="this.form.submit()">
+                    <option th:each="tf : ${timeframes}"
+                            th:value="${tf.id}"
+                            th:text="${tf.label}"
+                            th:selected="${tf.id == timeframe.id}"></option>
+                </select>
+            </label>
+            <label>
+                Rows
+                <select name="limit" onchange="this.form.submit()">
+                    <option th:each="opt : ${ {100, 400, 1000, 5000} }"
+                            th:value="${opt}"
+                            th:text="${opt}"
+                            th:selected="${opt == limit}"></option>
+                </select>
+            </label>
+            <p class="muted">
+                <span th:text="${#numbers.formatInteger(seriesCount, 1, 'COMMA')}">0</span>
+                <span th:text="${timeframe.label}">1 minute</span> candles
+                <span th:unless="${timeframe.id == '1m'}">
+                    built from <span th:text="${#numbers.formatInteger(candleCount, 1, 'COMMA')}">0</span> 1-minute bars
+                </span>
+            </p>
+        </form>
+
+        <p th:if="${candles.isEmpty()}">No candles yet. Run the download first.</p>
+
+        <div id="chart" class="chart" th:unless="${candles.isEmpty()}"></div>
+
+        <div class="table-wrap" th:unless="${candles.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Time (IST)</th>
+                    <th>Open</th>
+                    <th>High</th>
+                    <th>Low</th>
+                    <th>Close</th>
+                    <th>Volume</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${candles}">
+                    <td class="mono" th:text="${c.timestamp()}">ts</td>
+                    <td class="num" th:text="${c.open()}">0</td>
+                    <td class="num" th:text="${c.high()}">0</td>
+                    <td class="num" th:text="${c.low()}">0</td>
+                    <td class="num" th:text="${c.close()}">0</td>
+                    <td class="num" th:text="${#numbers.formatInteger(c.volume(), 1, 'COMMA')}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <script th:unless="${candles.isEmpty()}" th:inline="javascript">
+        window.CANDLES = /*[[${candles}]]*/ [];
+    </script>
+</section>
+</body>
+</html>

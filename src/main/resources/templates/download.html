@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Download', ~{::content})}">
+<body>
+<section th:fragment="content">
+    <header class="page-head">
+        <h1>Download 1-minute candles</h1>
+        <p>
+            <strong th:text="${instrumentName}">instrument</strong>
+            (token <code th:text="${instrumentToken}">0</code>) — last 5 years in 60-day chunks,
+            about 3 requests/second. Safe to resume if interrupted.
+        </p>
+    </header>
+
+    <article class="card" id="download-card"
+             th:attr="data-running=${progress.status().name() == 'RUNNING'}">
+        <div class="progress-head">
+            <h2>Progress</h2>
+            <span class="tag" id="status" th:text="${progress.status()}">IDLE</span>
+        </div>
+        <div class="bar">
+            <div class="bar-fill" id="bar" th:style="'width:' + ${progress.percent()} + '%'"></div>
+        </div>
+        <p id="message" th:text="${progress.message()}">Idle</p>
+        <p class="muted">
+            Chunks <span id="chunks" th:text="${progress.chunksDone()} + ' / ' + ${progress.chunksTotal()}">0 / 0</span>
+            · window <span id="current" th:text="${progress.currentRange()} ?: '—'">—</span>
+            · <span id="written" th:text="${#numbers.formatInteger(progress.candlesWritten(), 1, 'COMMA')}">0</span> candles this run
+        </p>
+        <form th:action="@{/download/start}" method="post">
+            <button class="btn" type="submit" th:disabled="${!loggedIn or progress.status().name() == 'RUNNING'}">
+                Start / resume download
+            </button>
+        </form>
+        <ul class="log" id="errors" th:if="${!progress.errors().isEmpty()}">
+            <li th:each="err : ${progress.errors()}" th:text="${err}"></li>
+        </ul>
+    </article>
+
+    <article class="card">
+        <div class="progress-head">
+            <h2>Terminal</h2>
+            <label class="follow">
+                <input type="checkbox" id="follow" checked>
+                Auto-scroll
+            </label>
+        </div>
+        <div class="terminal" id="terminal">
+            <div class="terminal-line muted" id="terminal-empty">Waiting for download activity…</div>
+        </div>
+    </article>
+</section>
+</body>
+</html>

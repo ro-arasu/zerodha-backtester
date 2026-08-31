@@ -1,0 +1,24 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: zerodha-backtester
+  thymeleaf:
+    cache: false
+
+kite:
+  api-key: ${KITE_API_KEY:}
+  api-secret: ${KITE_API_SECRET:}
+  request-token: ${KITE_REQUEST_TOKEN:}
+  session-file: ${KITE_SESSION_FILE:.kite-session.json}
+
+app:
+  data-dir: ${CANDLE_DATA_DIR:src/main/resources/data/candles}
+  years: 5
+  interval: minute
+  chunk-days: 60
+  request-delay-ms: 350
+  instrument-token: ${INSTRUMENT_TOKEN:260105}
+  instrument-symbol: ${INSTRUMENT_SYMBOL:BANKNIFTY}
+  instrument-name: ${INSTRUMENT_NAME:NIFTY BANK}

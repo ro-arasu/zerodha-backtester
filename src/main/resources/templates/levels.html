@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Support & resistance', ~{::content})}">
+<body>
+<section th:fragment="content">
+    <header class="page-head">
+        <h1>Support &amp; resistance</h1>
+        <p>
+            Seven methods evaluated for a chosen trading day. Everything except the opening range is
+            derived from the previous trading day.
+        </p>
+    </header>
+
+    <article class="card">
+        <form method="get" th:action="@{/levels}" class="toolbar">
+            <label>
+                Trading date
+                <input type="date" name="date"
+                       th:value="${selectedDate}"
+                       th:min="${firstTradingDate}"
+                       onchange="this.form.submit()">
+            </label>
+            <label>
+                Opening range (min)
+                <input type="number" name="orMinutes" min="1" max="375" th:value="${orMinutes}">
+            </label>
+            <label>
+                Consolidation lookback (sessions)
+                <input type="number" name="lookback" min="5" max="250" th:value="${lookback}">
+            </label>
+            <button class="btn secondary" type="submit">Show levels</button>
+        </form>
+        <p class="muted" th:if="${lastTradingDate != null}">
+            Data available through <span th:text="${lastTradingDate}">date</span>
+        </p>
+        <p class="muted" th:if="${analysis != null and !isTradingDay}">
+            <span th:text="${selectedDate}">date</span> is not a trading day in the stored data.
+            The levels below still apply to the next session that opens after it.
+        </p>
+    </article>
+
+    <p class="flash err" th:if="${analysis == null}">
+        No trading day found before <span th:text="${selectedDate}">date</span>. Pick a later date, or
+        run the download if no candles are stored yet.
+    </p>
+
+    <div th:if="${analysis != null}">
+        <article class="card">
+            <h2>Previous session <span class="muted" th:text="${analysis.basedOn()}">date</span></h2>
+            <div class="grid-3">
+                <p>Open <strong th:text="${analysis.previousDay().open()}">0</strong></p>
+                <p>High <strong th:text="${analysis.previousDay().high()}">0</strong></p>
+                <p>Low <strong th:text="${analysis.previousDay().low()}">0</strong></p>
+                <p>Close <strong th:text="${analysis.previousDay().close()}">0</strong></p>
+                <p>Range
+                    <strong th:text="${#numbers.formatDecimal(analysis.previousDay().high() - analysis.previousDay().low(), 1, 2)}">0</strong>
+                </p>
+            </div>
+            <p class="muted" th:if="${analysis.session() != null}">
+                Selected session <strong th:text="${analysis.tradingDate()}">date</strong> traded
+                <strong th:text="${analysis.session().low()}">0</strong> to
+                <strong th:text="${analysis.session().high()}">0</strong>,
+                closing at <strong th:text="${analysis.session().close()}">0</strong>.
+                Levels reached during the day are tagged below.
+            </p>
+            <p class="muted" th:unless="${analysis.session() != null}">
+                This date has not traded in the stored data, so the levels are forward looking.
+            </p>
+        </article>
+
+        <article class="card" th:each="set : ${analysis.sets()}">
+            <div class="progress-head">
+                <h2 th:text="${set.name()}">Method</h2>
+                <span class="tag" th:if="${!set.basis().isEmpty()}" th:text="${set.basis()}">basis</span>
+            </div>
+
+            <p class="muted" th:if="${set.note() != null}" th:text="${set.note()}">note</p>
+
+            <div class="table-wrap" th:unless="${set.levels().isEmpty()}">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Level</th>
+                        <th>Price</th>
+                        <th>vs prev close</th>
+                        <th th:if="${analysis.session() != null}">Reached</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="level : ${set.levels()}"
+                        th:classappend="${level.kind().name() == 'PIVOT'} ? 'level-pivot'">
+                        <td>
+                            <span class="tag"
+                                  th:classappend="${level.kind().name() == 'RESISTANCE' ? 'res'
+                                                  : (level.kind().name() == 'SUPPORT' ? 'sup' : 'piv')}"
+                                  th:text="${level.name()}">P</span>
+                        </td>
+                        <td class="num mono" th:text="${#numbers.formatDecimal(level.value(), 1, 2)}">0</td>
+                        <td class="num muted"
+                            th:text="${#numbers.formatDecimal((level.value() - analysis.previousDay().close()) * 100.0 / analysis.previousDay().close(), 1, 2)} + '%'">0%</td>
+                        <td th:if="${analysis.session() != null}">
+                            <span class="tag ok" th:if="${level.touched()}">hit</span>
+                            <span class="muted" th:unless="${level.touched()}">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-wrap" th:unless="${set.zones().isEmpty()}">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Zone</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Width</th>
+                        <th>Detail</th>
+                        <th th:if="${analysis.session() != null}">Traded in</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="zone : ${set.zones()}">
+                        <td>
+                            <span class="tag"
+                                  th:classappend="${zone.kind().name() == 'RESISTANCE' ? 'res'
+                                                  : (zone.kind().name() == 'SUPPORT' ? 'sup' : 'piv')}"
+                                  th:text="${zone.name()}">Zone</span>
+                        </td>
+                        <td class="num mono" th:text="${#numbers.formatDecimal(zone.low(), 1, 2)}">0</td>
+                        <td class="num mono" th:text="${#numbers.formatDecimal(zone.high(), 1, 2)}">0</td>
+                        <td class="num mono" th:text="${#numbers.formatDecimal(zone.width(), 1, 2)}">0</td>
+                        <td class="muted" th:text="${zone.detail()}">detail</td>
+                        <td th:if="${analysis.session() != null}">
+                            <span class="tag ok" th:if="${zone.touched()}">yes</span>
+                            <span class="muted" th:unless="${zone.touched()}">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Overview', ~{::content})}">
+<body>
+<section th:fragment="content">
+    <header class="page-head">
+        <h1>Overview</h1>
+        <p>
+            Five years of
+            <strong th:text="${instrumentName}">instrument</strong>
+            1-minute candles from Kite, stored locally for backtesting.
+        </p>
+    </header>
+
+    <div class="grid-3">
+        <article class="card">
+            <h2>Session</h2>
+            <p th:if="${loggedIn}">
+                Logged in as
+                <strong th:text="${kiteSession != null ? kiteSession.userName() : 'Kite user'}">user</strong>
+                <span class="muted" th:if="${kiteSession != null}" th:text="${kiteSession.userId()}">id</span>
+            </p>
+            <p class="muted">Access token stays valid until about 06:00 IST tomorrow.</p>
+            <form th:action="@{/kite/logout}" method="post">
+                <button class="btn ghost" type="submit">Log out</button>
+            </form>
+        </article>
+        <article class="card">
+            <h2>Instrument</h2>
+            <p><strong th:text="${instrumentName}">instrument</strong> <code th:text="${symbol}">SYM</code></p>
+            <p>Token <code th:text="${instrumentToken}">0</code></p>
+            <p><strong th:text="${years}">5</strong> years · interval <code th:text="${interval}">minute</code></p>
+            <p class="muted">Kite historical add-on required. Requests are chunked at 60 days.</p>
+        </article>
+        <article class="card">
+            <h2>On disk</h2>
+            <p><code class="path" th:text="${dataDir}">data dir</code></p>
+            <p><code th:text="${candleFile}">file</code></p>
+            <p>
+                <strong th:text="${#numbers.formatInteger(candleCount, 1, 'COMMA')}">0</strong> candles ·
+                <strong th:text="${#numbers.formatDecimal(diskBytes / 1048576.0, 1, 1)}">0</strong> MB
+                <span class="tag ok" th:if="${hasFile}">csv</span>
+                <span class="tag" th:unless="${hasFile}">missing</span>
+            </p>
+            <a class="btn secondary" th:href="@{/download}">Download / resume</a>
+        </article>
+    </div>
+</section>
+</body>
+</html>

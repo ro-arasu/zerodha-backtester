@@ -1,0 +1,2 @@
+# Keep this directory for 1-minute candle files written by the downloader.
+# CSV/gzip files are gitignored (too large to commit).

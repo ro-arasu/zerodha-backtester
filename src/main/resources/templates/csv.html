@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Create CSV', ~{::content})}">
+<body>
+<section th:fragment="content">
+    <header class="page-head">
+        <h1>Create CSV</h1>
+        <p>
+            Roll the stored 1-minute <strong th:text="${instrumentName}">instrument</strong> candles
+            up to any interval and write them to their own CSV file.
+        </p>
+    </header>
+
+    <article class="card">
+        <h2>Generate</h2>
+        <form method="post" th:action="@{/csv/create}" class="toolbar">
+            <label>
+                Interval
+                <select name="tf" onchange="window.location = '/csv?tf=' + this.value">
+                    <option th:each="tf : ${timeframes}"
+                            th:value="${tf.id}"
+                            th:text="${tf.label}"
+                            th:selected="${tf.id == timeframe.id}"></option>
+                </select>
+            </label>
+            <button class="btn" type="submit" th:disabled="${candleCount == 0}">Create CSV</button>
+        </form>
+        <p class="muted">
+            Writes to <code class="path" th:text="${targetPath}">path</code>
+        </p>
+        <p class="muted" th:if="${candleCount == 0}">
+            No 1-minute candles stored yet — run the download first.
+        </p>
+    </article>
+
+    <article class="card">
+        <h2>Generated files</h2>
+        <p class="muted" th:if="${files.isEmpty()}">Nothing generated yet.</p>
+        <div class="table-wrap" th:unless="${files.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Interval</th>
+                    <th>Size</th>
+                    <th>Created (IST)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="file : ${files}">
+                    <td class="mono" th:text="${file.name()}">file.csv</td>
+                    <td th:text="${file.timeframe()}">interval</td>
+                    <td class="num" th:text="${file.size()}">0 KB</td>
+                    <td class="mono" th:text="${file.created()}">time</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+</body>
+</html>
